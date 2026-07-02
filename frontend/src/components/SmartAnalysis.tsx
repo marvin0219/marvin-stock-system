@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { StockTicker } from '../types';
 import { generateSupportResistance } from '../data';
+import { computeStrategy, computeTrend, computeCapitalFlow } from '../logic';
 import { Search, Landmark, Target, MapPin, AlertTriangle, TrendingUp, Info, Clock, BarChart3, History, Wallet, Coins, FileText, Plus, Star, ShieldAlert, Brain, ShieldCheck, Activity as ActivityIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -76,82 +77,18 @@ export const SmartAnalysis: React.FC<SmartAnalysisProps> = ({
     }
   };
 
-  // 1. Strategy Calculation
+  // 1. Strategy Calculation (使用 logic.ts)
   const strategy = useMemo(() => {
-    const { momentum, value, sentiment, quality, change: chg } = currentStock.factors ? { ...currentStock.factors, change: currentStock.changePercent } : { momentum: 50, value: 50, sentiment: 50, quality: 50, change: 0 };
-    const score = (momentum * 0.3 + value * 0.25 + sentiment * 0.2 + quality * 0.25);
-    
-    let signal = '持有观望';
-    let signalColor = 'text-slate-300';
-    let signalBg = 'bg-gradient-to-br from-slate-500/15 to-slate-600/5 border-slate-400/30';
-    
-    if (momentum >= 70 && score >= 72 && chg <= 6) {
-      signal = '强烈买入';
-      signalColor = 'text-emerald-300';
-      signalBg = 'bg-gradient-to-br from-emerald-500/20 to-emerald-600/10 border-emerald-400/40';
-    } else if (value >= 65 || (chg >= 0 && chg <= 4)) {
-      signal = '建议买入';
-      signalColor = 'text-brand-teal';
-      signalBg = 'bg-gradient-to-br from-brand-teal/15 to-brand-teal/5 border-brand-teal/30';
-    } else if (chg > 5 && score < 82) {
-      signal = '不宜追高';
-      signalColor = 'text-amber-300';
-      signalBg = 'bg-gradient-to-br from-amber-500/15 to-amber-600/5 border-amber-400/30';
-    } else if (chg < -5 || sentiment < 40 || score < 50) {
-      signal = '不建议介入';
-      signalColor = 'text-rose-300';
-      signalBg = 'bg-gradient-to-br from-rose-500/15 to-rose-600/5 border-rose-400/30';
-    }
-
-    return {
-      signal,
-      signalColor,
-      signalBg,
-      confidence: 82,
-      buyRange: `${(currentStock.price * 0.98).toFixed(1)}-${(currentStock.price * 1.01).toFixed(1)}`,
-      stopLoss: `< ¥${(currentStock.price * 0.93).toFixed(1)}`,
-      targetT1: `¥${(currentStock.price * 1.12).toFixed(1)}`,
-      winRate: 89,
-      positionSize: '7-9成'
-    };
+    return computeStrategy(currentStock);
   }, [currentStock]);
 
-  // 2. Trend Calculation
+  // 2. Trend Calculation (使用 logic.ts)
   const trend = useMemo(() => {
-    const isUp = currentStock.changePercent >= 0;
-    return {
-      direction: isUp ? '强势上行' : '弱势震荡',
-      directionColor: isUp ? 'text-brand-teal' : 'text-rose-400',
-      confidence: 88,
-      predictLow: currentStock.price * 0.985,
-      predictHigh: currentStock.price * 1.025,
-      scenarioUp: `放量破¥${(currentStock.price * 1.05).toFixed(0)}加速上行`,
-      scenarioDown: `缩量破¥${(currentStock.price * 0.96).toFixed(0)}减仓回避`,
-      techSummary: '动量强劲 | 量价齐升 | 基本面扎实 | 综合评级A',
-      macdStatus: 'MACD金叉向上，红柱持续放大，多头动能充沛',
-      rsiStatus: 'RSI=60 超买区，短线获利盘较重，注意回吐',
-      bollStatus: '价格触及BOLL上轨(9.35)附近，强势突破中',
-      multiDayOutlook: [
-        { day: '明日', desc: '预期小幅高开，全天区间 ¥7.79 ~ ¥7.90，关注能否封板' },
-        { day: '后日', desc: '惯性上冲后关注能量配合' },
-        { day: '第3日', desc: '若前两日放量则趋势确立，可顺势加仓' }
-      ],
-      riskLevel: (isUp ? '中' : '高') as '低' | '中' | '高',
-      riskPoints: [
-        '涨幅较大，追高需谨慎',
-        '动量过热，获利盘压力',
-        '成交活跃，流动性充裕',
-        '趋势强劲，注意持续性'
-      ]
-    };
-  }, [currentStock]);  // 3. Capital Flow Calculation
+    return computeTrend(currentStock);
+  }, [currentStock]);
+  // 3. Capital Flow Calculation (使用 logic.ts)
   const capital = useMemo(() => {
-    return {
-      mainNetInflow: { value: '+5.9亿', color: 'text-emerald-400' },
-      northbound: { value: '+2.7亿', color: 'text-blue-400' },
-      marginRatio: { value: '+18.0%', color: 'text-orange-400' },
-      bigOrderRatio: { value: '62%', color: 'text-brand-teal' }
-    };
+    return computeCapitalFlow();
   }, []);
 
   return (
