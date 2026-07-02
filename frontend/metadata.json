@@ -1,0 +1,6 @@
+{
+  "name": "A股智能看盘量化系统",
+  "description": "基于深色极客设计规范与多因子量化选股模型构建的专业A股智能看盘、行业板块流向监控与智能个股支撑压力诊断复盘决策系统。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
